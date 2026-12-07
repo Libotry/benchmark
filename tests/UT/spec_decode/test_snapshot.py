@@ -74,6 +74,29 @@ class TestParseSpecDecodeMetrics:
         snapshot = parse_spec_decode_metrics(_NO_SPEC_DECODE_TEXT)
         assert snapshot is None
 
+    def test_parse_ignores_malformed_non_total_and_missing_position(self):
+        """Malformed lines, non-_total series, invalid values, and missing position labels are handled safely."""
+        text = """\
+vllm:spec_decode_num_drafts_total
+vllm:spec_decode_num_drafts_created{engine="0"} 1234.0
+vllm:spec_decode_num_drafts_total{engine="0"} not_a_number
+vllm:spec_decode_num_accepted_tokens_per_pos_total{engine="0"} 50.0
+vllm:spec_decode_num_drafts_total{engine="0"} 10.0
+vllm:spec_decode_num_drafts_total{engine="1"} 5.0
+vllm:spec_decode_num_accepted_tokens_per_pos_total{engine="0",position="2"} 7.0
+vllm:spec_decode_num_accepted_tokens_per_pos_total{engine="1",position="0"} 9.0
+"""
+        snapshot = parse_spec_decode_metrics(text)
+        assert snapshot is not None
+        assert snapshot.num_drafts == 15
+        assert snapshot.accepted_per_pos == {2: 7, 0: 9}
+        assert snapshot.to_dict() == {
+            "num_drafts": 15,
+            "num_draft_tokens": 0,
+            "num_accepted_tokens": 0,
+            "accepted_per_pos": {0: 9, 2: 7},
+        }
+
 
 class TestSpecDecodeSnapshot:
     """Tests for the SpecDecodeSnapshot dataclass defaults."""

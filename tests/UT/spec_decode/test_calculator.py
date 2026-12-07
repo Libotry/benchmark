@@ -89,3 +89,18 @@ class TestComputeSpecDecodeStats:
         assert len(per_pos) == 2
         assert math.isclose(per_pos[0], 1.0, rel_tol=1e-9)
         assert math.isclose(per_pos[1], 0.9, rel_tol=1e-9)
+
+    def test_compute_zero_drafts_with_positive_draft_tokens(self):
+        """Delta draft_tokens > 0 with delta_drafts <= 0 skips per-position rates and sets acceptance_length=0."""
+        before = _snap(num_drafts=10, num_draft_tokens=50, num_accepted=20, per_pos={0: 10})
+        after = _snap(num_drafts=10, num_draft_tokens=70, num_accepted=30, per_pos={0: 15})
+
+        stats = compute_spec_decode_stats(before, after)
+
+        assert stats is not None
+        assert stats["num_drafts"] == 0
+        assert stats["draft_tokens"] == 20
+        assert stats["accepted_tokens"] == 10
+        assert math.isclose(stats["acceptance_rate"], 50.0, rel_tol=1e-9)
+        assert stats["acceptance_length"] == 0.0
+        assert stats["per_position_acceptance_rates"] == {}
